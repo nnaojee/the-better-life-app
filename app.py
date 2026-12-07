@@ -3,8 +3,10 @@ from supabase import create_client, Client
 from fpdf import FPDF
 import os
 
+# --- PAGE CONFIG ---
 st.set_page_config(page_title="The Better Life — Relationship Assessments", page_icon="💛", layout="wide")
 
+# --- BRAND STYLING (Crimson #7A1C1C & Gold #B59436) ---
 st.markdown("""
     <style>
     .main-header { color: #7A1C1C; font-family: 'Georgia', serif; margin-bottom: 0; }
@@ -14,6 +16,7 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
+# --- SUPABASE CONNECTION ---
 @st.cache_resource
 def init_supabase() -> Client:
     return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
@@ -24,6 +27,7 @@ except Exception:
     st.error("⚠️ Missing Supabase credentials. Add SUPABASE_URL and SUPABASE_KEY in Secrets.")
     st.stop()
 
+# --- SCORING FORMULAS ---
 def calculate_love_personality(q):
     return {
         "Words of affirmation": q[1] + (6 - q[2]),
@@ -51,6 +55,7 @@ def calculate_communication(q):
         "pressuring": pressuring
     }
 
+# --- HELPER: DRAW COLORED BAR IN PDF ---
 def draw_pdf_bar(pdf, label, score, max_score, level_text):
     pdf.set_font("Helvetica", "B", 10)
     pdf.set_text_color(40, 40, 40)
@@ -63,11 +68,11 @@ def draw_pdf_bar(pdf, label, score, max_score, level_text):
     
     ratio = score / max_score
     if ratio >= 0.8:
-        pdf.set_fill_color(122, 28, 28)
+        pdf.set_fill_color(122, 28, 28)   # Crimson (Strong)
     elif ratio >= 0.5:
-        pdf.set_fill_color(181, 148, 54)
+        pdf.set_fill_color(181, 148, 54)  # Gold (Moderate)
     else:
-        pdf.set_fill_color(142, 155, 174)
+        pdf.set_fill_color(142, 155, 174) # Muted Slate (Lower)
         
     pdf.rect(x, y, bar_w * ratio, bar_h, "F")
     
@@ -77,6 +82,7 @@ def draw_pdf_bar(pdf, label, score, max_score, level_text):
     pdf.set_text_color(100, 100, 100)
     pdf.cell(0, 7, level_text, ln=True)
 
+# --- PDF GENERATORS ---
 def generate_love_pdf(client, rec):
     pdf = FPDF()
     pdf.add_page()
@@ -91,7 +97,7 @@ def generate_love_pdf(client, rec):
         pdf.set_x(38)
     pdf.set_font("Times", "I", 11)
     pdf.set_text_color(181, 148, 54)
-    pdf.cell(0, 6, "The Love & Personality Profile — Client Summary", ln=True)
+    pdf.cell(0, 6, "The Love & Personality Profile - Client Summary", ln=True)
     pdf.ln(8)
     
     pdf.set_draw_color(181, 148, 54)
@@ -106,7 +112,7 @@ def generate_love_pdf(client, rec):
     
     pdf.set_font("Helvetica", "B", 12)
     pdf.set_text_color(122, 28, 28)
-    pdf.cell(0, 8, "PART 1 — HOW YOU EXPERIENCE LOVE", ln=True)
+    pdf.cell(0, 8, "PART 1 - HOW YOU EXPERIENCE LOVE", ln=True)
     love_items = [
         ("Physical touch", rec["physical_touch"]),
         ("Words of affirmation", rec["words_of_affirmation"]),
@@ -121,7 +127,7 @@ def generate_love_pdf(client, rec):
     
     pdf.set_font("Helvetica", "B", 12)
     pdf.set_text_color(122, 28, 28)
-    pdf.cell(0, 8, "PART 2 — YOUR PERSONALITY & MOTIVATIONS", ln=True)
+    pdf.cell(0, 8, "PART 2 - YOUR PERSONALITY & MOTIVATIONS", ln=True)
     pers_items = [
         ("Negotiator", rec["negotiator"]),
         ("Explorer", rec["explorer"]),
@@ -170,7 +176,7 @@ def generate_comm_pdf(client, rec):
     pdf.set_fill_color(122, 28, 28)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 12)
-    pdf.cell(0, 12, f"  OVERALL SCORE: {overall} / 60 — {interp}", ln=True, fill=True)
+    pdf.cell(0, 12, f"  OVERALL SCORE: {overall} / 60 - {interp}", ln=True, fill=True)
     pdf.ln(6)
     
     pdf.set_font("Helvetica", "B", 12)
@@ -182,6 +188,7 @@ def generate_comm_pdf(client, rec):
     draw_pdf_bar(pdf, "4. Pressuring/Demanding", rec["pressuring_score"], 5, "Lower is healthier")
     return bytes(pdf.output())
 
+# --- HEADER WITH LOGO ---
 head_col1, head_col2 = st.columns([1, 6])
 with head_col1:
     if os.path.exists("logo.png"):
@@ -191,8 +198,12 @@ with head_col2:
     st.markdown("<p class='sub-header'>Relationship & Personal Growth Assessment Platform</p>", unsafe_allow_html=True)
 st.markdown("<div class='gold-divider'></div>", unsafe_allow_html=True)
 
+# --- PORTAL SWITCHER ---
 mode = st.sidebar.radio("Navigation", ["Client Assessment Portal", "Facilitator Admin Dashboard"])
 
+# ==========================================
+# PORTAL 1: CLIENT ASSESSMENT PORTAL
+# ==========================================
 if mode == "Client Assessment Portal":
     url_code = st.query_params.get("couple", "")
     
@@ -210,7 +221,7 @@ if mode == "Client Assessment Portal":
     ])
 
     if choice == "The Love & Personality Profile (18 Questions)":
-        st.caption("Rate from 1 (Strongly Disagree) to 5 (Strongly Agree) based on the past 6–12 months.")
+        st.caption("Rate from 1 (Strongly Disagree) to 5 (Strongly Agree) based on the past 6-12 months.")
         questions_lp = [
             "1. Verbal appreciation and sincere encouragement make me feel especially valued.",
             "2. I generally feel loved even when appreciation is shown without words.",
@@ -222,7 +233,3 @@ if mode == "Client Assessment Portal":
             "8. Receiving presents is relatively unimportant to me, even when they are thoughtful.",
             "9. Appropriate, mutually welcome physical affection is important to my sense of closeness.",
             "10. I feel emotionally close without needing much physical affection.",
-            "11. I actively seek new experiences, ideas and opportunities, even when the outcome is uncertain.",
-            "12. I generally prefer familiar experiences and predictable routines over novelty.",
-            "13. I naturally value planning, consistency, reliability and established routines.",
-            "14. I am comfortable changing plans spontaneously, even when a clear routine is available.",
