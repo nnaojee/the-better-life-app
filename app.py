@@ -3,10 +3,8 @@ from supabase import create_client, Client
 from fpdf import FPDF
 import os
 
-# --- PAGE CONFIG ---
 st.set_page_config(page_title="The Better Life — Relationship Assessments", page_icon="💛", layout="wide")
 
-# --- BRAND STYLING (Crimson #7A1C1C & Gold #B59436) ---
 st.markdown("""
     <style>
     .main-header { color: #7A1C1C; font-family: 'Georgia', serif; margin-bottom: 0; }
@@ -16,7 +14,6 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# --- SUPABASE CONNECTION ---
 @st.cache_resource
 def init_supabase() -> Client:
     return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
@@ -27,7 +24,6 @@ except Exception:
     st.error("⚠️ Missing Supabase credentials. Add SUPABASE_URL and SUPABASE_KEY in Secrets.")
     st.stop()
 
-# --- SCORING FORMULAS ---
 def calculate_love_personality(q):
     return {
         "Words of affirmation": q[1] + (6 - q[2]),
@@ -55,41 +51,39 @@ def calculate_communication(q):
         "pressuring": pressuring
     }
 
-# --- HELPER: DRAW COLORED BAR IN PDF ---
 def draw_pdf_bar(pdf, label, score, max_score, level_text):
     pdf.set_font("Helvetica", "B", 10)
     pdf.set_text_color(40, 40, 40)
     pdf.cell(55, 7, label)
-
+    
     x, y = pdf.get_x(), pdf.get_y() + 2
     bar_w, bar_h = 75, 3.5
     pdf.set_fill_color(225, 225, 225)
     pdf.rect(x, y, bar_w, bar_h, "F")
-
+    
     ratio = score / max_score
     if ratio >= 0.8:
-        pdf.set_fill_color(122, 28, 28)   # Crimson (Strong)
+        pdf.set_fill_color(122, 28, 28)
     elif ratio >= 0.5:
-        pdf.set_fill_color(181, 148, 54)  # Gold (Moderate)
+        pdf.set_fill_color(181, 148, 54)
     else:
-        pdf.set_fill_color(142, 155, 174) # Muted Slate (Lower)
-
+        pdf.set_fill_color(142, 155, 174)
+        
     pdf.rect(x, y, bar_w * ratio, bar_h, "F")
-
+    
     pdf.set_x(x + bar_w + 5)
     pdf.cell(20, 7, f"{score} / {max_score}")
     pdf.set_font("Helvetica", "", 9)
     pdf.set_text_color(100, 100, 100)
     pdf.cell(0, 7, level_text, ln=True)
 
-# --- PDF GENERATORS ---
 def generate_love_pdf(client, rec):
     pdf = FPDF()
     pdf.add_page()
     if os.path.exists("logo.png"):
         pdf.image("logo.png", x=10, y=10, w=24)
         pdf.set_xy(38, 12)
-
+    
     pdf.set_font("Times", "B", 18)
     pdf.set_text_color(122, 28, 28)
     pdf.cell(0, 8, "Personal Relationship & Personality Report", ln=True)
@@ -99,17 +93,17 @@ def generate_love_pdf(client, rec):
     pdf.set_text_color(181, 148, 54)
     pdf.cell(0, 6, "The Love & Personality Profile — Client Summary", ln=True)
     pdf.ln(8)
-
+    
     pdf.set_draw_color(181, 148, 54)
     pdf.line(10, pdf.get_y(), 200, pdf.get_y())
     pdf.ln(5)
-
+    
     pdf.set_fill_color(250, 248, 245)
     pdf.set_text_color(40, 40, 40)
     pdf.set_font("Helvetica", "B", 10)
     pdf.cell(0, 10, f"  Prepared for: {client['full_name']}    Age: {client.get('age', 'N/A')}    Assessment Date: {rec['assessment_date']}", border=1, ln=True, fill=True)
     pdf.ln(6)
-
+    
     pdf.set_font("Helvetica", "B", 12)
     pdf.set_text_color(122, 28, 28)
     pdf.cell(0, 8, "PART 1 — HOW YOU EXPERIENCE LOVE", ln=True)
@@ -124,7 +118,7 @@ def generate_love_pdf(client, rec):
         lvl = "Strong preference" if val >= 8 else ("Moderate preference" if val >= 5 else "Lower preference")
         draw_pdf_bar(pdf, name, val, 10, lvl)
     pdf.ln(6)
-
+    
     pdf.set_font("Helvetica", "B", 12)
     pdf.set_text_color(122, 28, 28)
     pdf.cell(0, 8, "PART 2 — YOUR PERSONALITY & MOTIVATIONS", ln=True)
@@ -138,7 +132,7 @@ def generate_love_pdf(client, rec):
         lvl = "Strong tendency" if val >= 8 else ("Moderate tendency" if val >= 5 else "Lower tendency")
         draw_pdf_bar(pdf, name, val, 10, lvl)
     pdf.ln(8)
-
+    
     pdf.set_font("Helvetica", "I", 8)
     pdf.set_text_color(110, 110, 110)
     pdf.multi_cell(0, 4, "Important Interpretation Note: This is an exploratory self-assessment, not a clinical or diagnostic psychological instrument. Scores describe self-reported preferences, not fixed identities.")
@@ -150,7 +144,7 @@ def generate_comm_pdf(client, rec):
     if os.path.exists("logo.png"):
         pdf.image("logo.png", x=10, y=10, w=24)
         pdf.set_xy(38, 12)
-
+        
     pdf.set_font("Times", "B", 18)
     pdf.set_text_color(122, 28, 28)
     pdf.cell(0, 8, "Your Relationship Communication Profile", ln=True)
@@ -160,25 +154,25 @@ def generate_comm_pdf(client, rec):
     pdf.set_text_color(181, 148, 54)
     pdf.cell(0, 6, "Personal Feedback & Reflection Guide", ln=True)
     pdf.ln(8)
-
+    
     pdf.set_fill_color(250, 248, 245)
     pdf.set_text_color(40, 40, 40)
     pdf.set_font("Helvetica", "B", 10)
     pdf.cell(0, 10, f"  Prepared for: {client['full_name']}  |  Partner: {client.get('partner_name', 'N/A')}  |  Date: {rec['assessment_date']}", border=1, ln=True, fill=True)
     pdf.ln(6)
-
+    
     overall = rec["overall_score"]
     if overall >= 49: interp = "High communication quality"
     elif overall >= 37: interp = "Generally healthy communication; some areas need attention"
     elif overall >= 25: interp = "Communication difficulties requiring improvement"
     else: interp = "Significant communication difficulties"
-
+    
     pdf.set_fill_color(122, 28, 28)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 12)
     pdf.cell(0, 12, f"  OVERALL SCORE: {overall} / 60 — {interp}", ln=True, fill=True)
     pdf.ln(6)
-
+    
     pdf.set_font("Helvetica", "B", 12)
     pdf.set_text_color(122, 28, 28)
     pdf.cell(0, 8, "YOUR FOUR COMMUNICATION STYLES", ln=True)
@@ -188,7 +182,6 @@ def generate_comm_pdf(client, rec):
     draw_pdf_bar(pdf, "4. Pressuring/Demanding", rec["pressuring_score"], 5, "Lower is healthier")
     return bytes(pdf.output())
 
-# --- HEADER WITH LOGO ---
 head_col1, head_col2 = st.columns([1, 6])
 with head_col1:
     if os.path.exists("logo.png"):
@@ -198,15 +191,11 @@ with head_col2:
     st.markdown("<p class='sub-header'>Relationship & Personal Growth Assessment Platform</p>", unsafe_allow_html=True)
 st.markdown("<div class='gold-divider'></div>", unsafe_allow_html=True)
 
-# --- PORTAL SWITCHER ---
 mode = st.sidebar.radio("Navigation", ["Client Assessment Portal", "Facilitator Admin Dashboard"])
 
-# ==========================================
-# PORTAL 1: CLIENT ASSESSMENT PORTAL
-# ==========================================
 if mode == "Client Assessment Portal":
     url_code = st.query_params.get("couple", "")
-
+    
     with st.container():
         st.subheader("Step 1: Your Details")
         c1, c2 = st.columns(2)
@@ -223,3 +212,17 @@ if mode == "Client Assessment Portal":
     if choice == "The Love & Personality Profile (18 Questions)":
         st.caption("Rate from 1 (Strongly Disagree) to 5 (Strongly Agree) based on the past 6–12 months.")
         questions_lp = [
+            "1. Verbal appreciation and sincere encouragement make me feel especially valued.",
+            "2. I generally feel loved even when appreciation is shown without words.",
+            "3. Having someone's undivided attention is one of the strongest ways I experience affection.",
+            "4. I feel equally connected when someone is occupied with other things but remains physically nearby.",
+            "5. Practical help and someone voluntarily sharing responsibilities make me feel cared for.",
+            "6. I do not particularly associate practical assistance with feeling loved.",
+            "7. Thoughtful, meaningful gifts make me feel remembered and appreciated.",
+            "8. Receiving presents is relatively unimportant to me, even when they are thoughtful.",
+            "9. Appropriate, mutually welcome physical affection is important to my sense of closeness.",
+            "10. I feel emotionally close without needing much physical affection.",
+            "11. I actively seek new experiences, ideas and opportunities, even when the outcome is uncertain.",
+            "12. I generally prefer familiar experiences and predictable routines over novelty.",
+            "13. I naturally value planning, consistency, reliability and established routines.",
+            "14. I am comfortable changing plans spontaneously, even when a clear routine is available.",
